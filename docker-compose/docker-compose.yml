@@ -1,6 +1,9 @@
+# Single source of truth for the SQL Server image used by the test fixtures
+# (test-fixtures/local and test-fixtures/all read it from here). The digest is
+# kept up to date by Dependabot (docker-compose ecosystem).
 services:
   mssql:
-    image: mcr.microsoft.com/mssql/server:2025-latest
+    image: mcr.microsoft.com/mssql/server:2025-latest@sha256:05644dad1266ca3d445d1e8f6d2ebb9a6a03df9a39376e0f7b48917356dca9d9
     environment:
       ACCEPT_EULA: "Y"
       SA_PASSWORD: "!!up3R!!3cR37"
