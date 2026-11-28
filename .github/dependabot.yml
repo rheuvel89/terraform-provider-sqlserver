@@ -1,8 +1,52 @@
 version: 2
-updates:
 
-  # Maintain dependencies for GitHub Actions
+# Dependabot opens PRs for outdated dependencies once a week (Monday).
+# Minor and patch updates are grouped into a single PR per ecosystem so they
+# can be reviewed and merged together; major updates get their own PR because
+# they may contain breaking changes.
+
+updates:
+  # Go modules (go.mod / go.sum)
+  - package-ecosystem: "gomod"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "deps(go)"
+    groups:
+      go-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # GitHub Actions used in .github/workflows
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "deps(actions)"
+    groups:
+      actions-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Terraform providers in the test fixtures and examples
+  # (required_providers version constraints)
+  - package-ecosystem: "terraform"
+    directories:
+      - "/test-fixtures/*"
+      - "/examples/*"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "deps(terraform)"
+    groups:
+      terraform-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
