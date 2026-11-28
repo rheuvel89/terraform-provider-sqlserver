@@ -24,7 +24,7 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 4.0"
+      version = "~> 5.15"
     }
     sqlserver = {
       source  = "rheuvel89/sqlserver"
