@@ -19,8 +19,10 @@ resource "sqlserver_login" "test_login" {
 
 resource "sqlserver_user" "test_user" {
   database = "test"
-  login_name = "test-identity"
-  username = "test-identity"
+  instance_user {
+    username   = "test-identity"
+    login_name = "test-identity"
+  }
   roles = ["db_datareader", "db_datawriter"]
   
   depends_on = [ sqlserver_login.test_login ]
