@@ -130,5 +130,7 @@ resource "time_sleep" "wait_15_seconds" {
 
 resource "sqlserver_user" "external" {
   database = azurerm_mssql_database.db.name
-  username = "someone@foobar.onmicrosoft.com"
+  external_user {
+    username = "someone@foobar.onmicrosoft.com"
+  }
 }

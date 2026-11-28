@@ -187,22 +187,26 @@ resource "random_password" "server" {
 }
 
 resource "sqlserver_login" "server" {
-  login_name = random_password.server.keepers.login_name
-  password   = random_password.server.result
+  sql_login {
+    login_name = random_password.server.keepers.login_name
+    password   = random_password.server.result
+  }
 
   depends_on = [time_sleep.wait_15_seconds]
 }
 
 resource "sqlserver_user" "server" {
-  database   = azurerm_mssql_database.db.name
-  username   = random_password.server.keepers.username
-  login_name = sqlserver_login.server.login_name
+  database = azurerm_mssql_database.db.name
+  instance_user {
+    username   = random_password.server.keepers.username
+    login_name = sqlserver_login.server.sql_login[0].login_name
+  }
 }
 
 output "instance" {
   value = {
-    login_name = sqlserver_login.server.login_name,
-    password   = sqlserver_login.server.password
+    login_name = sqlserver_login.server.sql_login[0].login_name,
+    password   = sqlserver_login.server.sql_login[0].password
   }
   sensitive = true
 }
@@ -222,14 +226,16 @@ resource "random_password" "database" {
 
 resource "sqlserver_user" "database" {
   database = azurerm_mssql_database.db.name
-  username = "${local.prefix}-user"
-  password = random_password.database.result
+  database_user {
+    username = "${local.prefix}-user"
+    password = random_password.database.result
+  }
 }
 
 output "database" {
   value = {
-    username = sqlserver_user.database.username,
-    password = sqlserver_user.database.password
+    username = sqlserver_user.database.database_user[0].username,
+    password = sqlserver_user.database.database_user[0].password
   }
   sensitive = true
 }
@@ -241,7 +247,9 @@ output "database" {
 
 resource "sqlserver_user" "external" {
   database = azurerm_mssql_database.db.name
-  username = azuread_service_principal.user.display_name
+  external_user {
+    username = azuread_service_principal.user.display_name
+  }
 }
 
 output "external" {
