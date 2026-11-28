@@ -1,7 +1,6 @@
-version: "3.7"
 services:
   mssql:
-    image: mcr.microsoft.com/mssql/server
+    image: mcr.microsoft.com/mssql/server:2025-latest
     environment:
       ACCEPT_EULA: "Y"
       SA_PASSWORD: "!!up3R!!3cR37"
