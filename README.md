@@ -8,8 +8,8 @@ Documentation: WIP
 
 ## Requirements
 
-- [Terraform](https://www.terraform.io/downloads.html) 1.5.x
-- [Go](https://golang.org/doc/install) 1.21 (to build the provider plugin)
+- [Terraform](https://www.terraform.io/downloads.html) 1.5 or later (tested with 1.17)
+- [Go](https://golang.org/doc/install) 1.27 (to build the provider plugin)
 
 I recommend using [tfvm](https://github.com/cbuschka/tfvm) to manage Terraform versions. The `Makefile` assumes that `tfvm` is installed to use the correct version of Terraform when running tests.
 
@@ -21,7 +21,7 @@ terraform {
   required_providers {
     sqlserver = {
       source  = "rheuvel89/sqlserver"
-      version = "0.1.1"
+      version = "0.5.1"
     }
   }
 }
@@ -59,7 +59,7 @@ make install
 
 ## Developing the provider
 
-If you wish to work on the provider, you'll first need [Go](https://www.golang.org) installed on your machine (version 1.21+).
+If you wish to work on the provider, you'll first need [Go](https://www.golang.org) installed on your machine (version 1.27+).
 
 To compile the provider, run `make build`. This will build the provider.
 
@@ -75,7 +75,7 @@ make docker-stop
 
 This will spin up a SQL server running in a container on your local machine, run the tests that can run against a SQL Server, and destroy the container.
 
-In order to run the full suite of acceptance tests, run `make testacc`. Again, to spin up a local SQL Server container in docker, and corresponding resources in Azure, modify `test-fixtures/all/terraform.tfvars` to match your environment and run
+In order to run the full suite of acceptance tests, run `make testacc`. Again, to spin up a local SQL Server container in docker, and corresponding resources in Azure, copy `test-fixtures/all/terraform.tfvars.example` to `test-fixtures/all/terraform.tfvars` (git-ignored), fill in your own values and run
 
 ```shell
 make azure-create
@@ -85,7 +85,7 @@ make azure-destroy
 
 > **NOTE**: This will create resources in Azure and _will_ incur costs.
 >
-> **Note to self**: Remember to set current IP address in `test-fixtures/all/terraform.tfvars`, and activate `Global Administrator` in PIM to run Azure tests.
+> **Note to self**: Remember to set your current IP address in `test-fixtures/all/terraform.tfvars`, and activate `Global Administrator` in PIM to run Azure tests.
 
 ## Release provider
 
