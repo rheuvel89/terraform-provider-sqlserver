@@ -28,6 +28,13 @@ provider "azuread" {}
 
 provider "azurerm" {
   features {}
+  subscription_id = var.subscription_id
+}
+
+variable "subscription_id" {
+  description = "The Azure subscription to create the resources in. When null, the azurerm provider reads ARM_SUBSCRIPTION_ID."
+  type        = string
+  default     = null
 }
 
 provider "sqlserver" {
