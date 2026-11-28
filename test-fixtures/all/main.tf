@@ -2,12 +2,14 @@
 # Creates a SQL Server running in a docker container on the local machine.
 #
 locals {
+  # Pinned (tag + digest) in docker-compose/docker-compose.yml, which Dependabot keeps up to date.
+  mssql_image    = yamldecode(file("${path.module}/../../docker-compose/docker-compose.yml")).services.mssql.image
   local_username = "sa"
   local_password = "!!up3R!!3cR37"
 }
 
 resource "docker_image" "mssql" {
-  name         = "mcr.microsoft.com/mssql/server:2025-latest"
+  name         = local.mssql_image
   keep_locally = true
 }
 

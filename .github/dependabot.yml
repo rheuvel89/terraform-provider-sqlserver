@@ -50,3 +50,14 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  # SQL Server container image (tag + digest) used by the test fixtures.
+  # test-fixtures/local and test-fixtures/all read the image from this file.
+  # A new digest for 2025-latest means a new cumulative update was published.
+  - package-ecosystem: "docker-compose"
+    directory: "/docker-compose"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "deps(docker)"
