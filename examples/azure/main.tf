@@ -3,11 +3,11 @@ terraform {
   required_providers {
     azuread = {
       source  = "hashicorp/azuread"
-      version = "~> 2.47"
+      version = "~> 3.10"
     }
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 3.85"
+      version = "~> 5.15"
     }
     sqlserver = {
       source  = "rheuvel89/sqlserver"
@@ -28,14 +28,21 @@ provider "azuread" {}
 
 provider "azurerm" {
   features {}
+  subscription_id = var.subscription_id
+}
+
+variable "subscription_id" {
+  description = "The Azure subscription to create the resources in. When null, the azurerm provider reads ARM_SUBSCRIPTION_ID."
+  type        = string
+  default     = null
 }
 
 provider "sqlserver" {
   debug = true
-  host  = azurerm_sqlserver_server.sql_server.fully_qualified_domain_name
+  host  = azurerm_mssql_server.sql_server.fully_qualified_domain_name
   login {
-    username = azurerm_sqlserver_server.sql_server.administrator_login
-    password = azurerm_sqlserver_server.sql_server.administrator_login_password
+    username = azurerm_mssql_server.sql_server.administrator_login
+    password = azurerm_mssql_server.sql_server.administrator_login_password
   }
 }
 
@@ -127,7 +134,7 @@ resource "azurerm_resource_group" "rg" {
 }
 
 # An Azure SQL Server
-resource "azurerm_sqlserver_server" "sql_server" {
+resource "azurerm_mssql_server" "sql_server" {
   name                = "${lower(local.prefix)}-sql-server"
   resource_group_name = azurerm_resource_group.rg.name
   location            = azurerm_resource_group.rg.location
@@ -149,26 +156,26 @@ resource "azurerm_sqlserver_server" "sql_server" {
 
 resource "azuread_group_member" "sql" {
   group_object_id  = data.azuread_group.sql_servers.id
-  member_object_id = azurerm_sqlserver_server.sql_server.identity[0].principal_id
+  member_object_id = azurerm_mssql_server.sql_server.identity[0].principal_id
 }
 
-resource "azurerm_sqlserver_firewall_rule" "sql_server_fw_rule" {
+resource "azurerm_mssql_firewall_rule" "sql_server_fw_rule" {
   count            = length(var.local_ip_addresses)
   name             = "AllowIP ${count.index}"
-  server_id        = azurerm_sqlserver_server.sql_server.id
+  server_id        = azurerm_mssql_server.sql_server.id
   start_ip_address = var.local_ip_addresses[count.index]
   end_ip_address   = var.local_ip_addresses[count.index]
 }
 
 # The Azure SQL Database used in tests
-resource "azurerm_sqlserver_database" "db" {
+resource "azurerm_mssql_database" "db" {
   name      = "testdb"
-  server_id = azurerm_sqlserver_server.sql_server.id
+  server_id = azurerm_mssql_server.sql_server.id
   sku_name  = "Basic"
 }
 
 resource "time_sleep" "wait_15_seconds" {
-  depends_on = [azurerm_sqlserver_database.db]
+  depends_on = [azurerm_mssql_database.db]
 
   create_duration = "15s"
 }
@@ -187,22 +194,26 @@ resource "random_password" "server" {
 }
 
 resource "sqlserver_login" "server" {
-  login_name = random_password.server.keepers.login_name
-  password   = random_password.server.result
+  sql_login {
+    login_name = random_password.server.keepers.login_name
+    password   = random_password.server.result
+  }
 
   depends_on = [time_sleep.wait_15_seconds]
 }
 
 resource "sqlserver_user" "server" {
-  database   = azurerm_sqlserver_database.db.name
-  username   = random_password.server.keepers.username
-  login_name = sqlserver_login.server.login_name
+  database = azurerm_mssql_database.db.name
+  instance_user {
+    username   = random_password.server.keepers.username
+    login_name = sqlserver_login.server.sql_login[0].login_name
+  }
 }
 
 output "instance" {
   value = {
-    login_name = sqlserver_login.server.login_name,
-    password   = sqlserver_login.server.password
+    login_name = sqlserver_login.server.sql_login[0].login_name,
+    password   = sqlserver_login.server.sql_login[0].password
   }
   sensitive = true
 }
@@ -221,15 +232,17 @@ resource "random_password" "database" {
 }
 
 resource "sqlserver_user" "database" {
-  database = azurerm_sqlserver_database.db.name
-  username = "${local.prefix}-user"
-  password = random_password.database.result
+  database = azurerm_mssql_database.db.name
+  database_user {
+    username = "${local.prefix}-user"
+    password = random_password.database.result
+  }
 }
 
 output "database" {
   value = {
-    username = sqlserver_user.database.username,
-    password = sqlserver_user.database.password
+    username = sqlserver_user.database.database_user[0].username,
+    password = sqlserver_user.database.database_user[0].password
   }
   sensitive = true
 }
@@ -240,8 +253,10 @@ output "database" {
 #
 
 resource "sqlserver_user" "external" {
-  database = azurerm_sqlserver_database.db.name
-  username = azuread_service_principal.user.display_name
+  database = azurerm_mssql_database.db.name
+  external_user {
+    username = azuread_service_principal.user.display_name
+  }
 }
 
 output "external" {

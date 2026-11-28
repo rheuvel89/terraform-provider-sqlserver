@@ -71,29 +71,35 @@ resource "random_password" "example" {
 }
 
 resource "sqlserver_login" "example" {
-  login_name = random_password.example.keepers.login_name
-  password   = random_password.example.result
+  sql_login {
+    login_name = random_password.example.keepers.login_name
+    password   = random_password.example.result
+  }
 
   depends_on = [time_sleep.wait_5_seconds]
 }
 
-resource "sqlserver_login" "example" {
-  login_name = random_password.example.keepers.login_name
-  password   = random_password.example.result
-  sid        = "0xB7BDEF7990D03541BAA2AD73E4FF18E8"
+resource "sqlserver_login" "example_with_sid" {
+  sql_login {
+    login_name = "${random_password.example.keepers.login_name}_sid"
+    password   = random_password.example.result
+  }
+  sid = "0xB7BDEF7990D03541BAA2AD73E4FF18E8"
 
   depends_on = [time_sleep.wait_5_seconds]
 }
 
 resource "sqlserver_user" "example" {
-  username   = random_password.example.keepers.username
-  login_name = sqlserver_login.example.login_name
+  instance_user {
+    username   = random_password.example.keepers.username
+    login_name = sqlserver_login.example.sql_login[0].login_name
+  }
 }
 
 output "login" {
   value = {
-    login_name = sqlserver_login.example.login_name,
-    password   = sqlserver_login.example.password
+    login_name = sqlserver_login.example.sql_login[0].login_name,
+    password   = sqlserver_login.example.sql_login[0].password
   }
   sensitive = true
 }
