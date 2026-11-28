@@ -20,6 +20,12 @@ variable "tenant_id" {
   type        = string
 }
 
+variable "subscription_id" {
+  description = "The Azure subscription to create the test resources in. When null, the azurerm provider reads ARM_SUBSCRIPTION_ID."
+  type        = string
+  default     = null
+}
+
 variable "local_ip_addresses" {
   description = "The external IP addresses of the machines running the acceptance tests. This is necessary to allow access to the Azure SQL Server resource."
   type        = list(string)

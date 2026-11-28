@@ -55,7 +55,7 @@ build:
 
 release:
 	# Runs goreleaser locally (testrun)
-	goreleaser release --rm-dist --skip-sign --skip-publish
+	goreleaser release --clean --skip=sign,publish
 
 install: build
 	mkdir -p $(INSTALL_PATH)

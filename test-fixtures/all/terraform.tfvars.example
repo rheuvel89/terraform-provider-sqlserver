@@ -1,0 +1,19 @@
+# Copy this file to terraform.tfvars (which is git-ignored) and fill in your own values.
+
+# Prefix for the names of the Azure resources created for the tests.
+prefix = "tftest"
+
+# Azure region to create the test resources in.
+location = "West Europe"
+
+# Your Azure AD (Entra ID) tenant ID.
+tenant_id = "00000000-0000-0000-0000-000000000000"
+
+# Azure subscription for the test resources. Leave unset to use ARM_SUBSCRIPTION_ID.
+# subscription_id = "00000000-0000-0000-0000-000000000000"
+
+# Public IP addresses of the machines running the acceptance tests; they are added to the Azure SQL firewall.
+local_ip_addresses = ["203.0.113.10"]
+
+# Name of the Azure AD group with the 'Directory Readers' role. Defaults to "SQL Servers".
+# sql_servers_group = "SQL Servers"

@@ -8,15 +8,18 @@ import (
 	"log"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"terraform-provider-sqlserver/sqlserver/model"
 
-	"github.com/Azure/go-autorest/autorest/adal"
-	"github.com/Azure/go-autorest/autorest/azure"
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
+	"github.com/Azure/azure-sdk-for-go/sdk/azidentity"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	mssql "github.com/microsoft/go-mssqldb"
 	"github.com/microsoft/go-mssqldb/azuread"
+	"github.com/microsoft/go-mssqldb/msdsn"
 	"github.com/pkg/errors"
 )
 
@@ -78,6 +81,12 @@ type AzureLogin struct {
 	TenantID     string `json:"tenant_id,omitempty"`
 	ClientID     string `json:"client_id,omitempty"`
 	ClientSecret string `json:"client_secret,omitempty"`
+
+	// The credential is created once and reused, so azidentity's in-memory
+	// token cache serves new connections until the token nears expiry.
+	credentialOnce sync.Once
+	credential     azcore.TokenCredential
+	credentialErr  error
 }
 
 type FedauthMSI struct {
@@ -181,7 +190,11 @@ func (c *Connector) connector() (driver.Connector, error) {
 		if c.Login != nil {
 			return mssql.NewConnector(connectionString)
 		}
-		return mssql.NewAccessTokenConnector(connectionString, func() (string, error) { return c.tokenProvider() })
+		config, err := msdsn.Parse(connectionString)
+		if err != nil {
+			return nil, err
+		}
+		return mssql.NewSecurityTokenConnector(config, c.tokenProvider)
 	}
 	if c.FedauthMSI != nil {
 		query.Set("fedauth", "ActiveDirectoryManagedIdentity")
@@ -206,28 +219,29 @@ func (c *Connector) userPassword() *url.Userinfo {
 	return nil
 }
 
-func (c *Connector) tokenProvider() (string, error) {
-	const resourceID = "https://database.windows.net/"
+// azureSQLScope is the OAuth2 scope for Azure SQL Database and Azure SQL
+// Managed Instance in the public cloud.
+const azureSQLScope = "https://database.windows.net/.default"
 
+// tokenProvider returns an access token for the configured service principal.
+// go-mssqldb calls it each time it opens a new physical connection.
+func (c *Connector) tokenProvider(ctx context.Context) (string, error) {
 	admin := c.AzureLogin
-	oauthConfig, err := adal.NewOAuthConfig(azure.PublicCloud.ActiveDirectoryEndpoint, admin.TenantID)
-	if err != nil {
-		return "", err
+	admin.credentialOnce.Do(func() {
+		admin.credential, admin.credentialErr = azidentity.NewClientSecretCredential(admin.TenantID, admin.ClientID, admin.ClientSecret, nil)
+	})
+	if admin.credentialErr != nil {
+		return "", errors.Wrap(admin.credentialErr, "error retrieving access token")
 	}
 
-	spt, err := adal.NewServicePrincipalToken(*oauthConfig, admin.ClientID, admin.ClientSecret, resourceID)
+	token, err := admin.credential.GetToken(ctx, policy.TokenRequestOptions{Scopes: []string{azureSQLScope}})
 	if err != nil {
-		return "", err
+		return "", errors.Wrap(err, "error retrieving access token")
 	}
 
-	err = spt.EnsureFresh()
-	if err != nil {
-		return "", err
-	}
+	c.Token = token.Token
 
-	c.Token = spt.OAuthToken()
-
-	return spt.OAuthToken(), nil
+	return token.Token, nil
 }
 
 func connectLoop(connector driver.Connector, timeout time.Duration) (*sql.DB, error) {
