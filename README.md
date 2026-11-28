@@ -8,7 +8,7 @@ Documentation: WIP
 
 ## Requirements
 
-- [Terraform](https://www.terraform.io/downloads.html) 1.5.x
+- [Terraform](https://www.terraform.io/downloads.html) 1.5 or later (tested with 1.17)
 - [Go](https://golang.org/doc/install) 1.27 (to build the provider plugin)
 
 I recommend using [tfvm](https://github.com/cbuschka/tfvm) to manage Terraform versions. The `Makefile` assumes that `tfvm` is installed to use the correct version of Terraform when running tests.
@@ -21,7 +21,7 @@ terraform {
   required_providers {
     sqlserver = {
       source  = "rheuvel89/sqlserver"
-      version = "0.1.1"
+      version = "0.5.1"
     }
   }
 }
