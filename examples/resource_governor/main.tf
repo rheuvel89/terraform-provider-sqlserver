@@ -7,7 +7,7 @@ terraform {
     }
     sqlserver = {
       source  = "rheuvel89/sqlserver"
-      version = "0.5.1"
+      version = "0.5.3"
     }
     time = {
       source  = "hashicorp/time"
